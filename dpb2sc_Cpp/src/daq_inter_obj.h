@@ -24,7 +24,9 @@
         std::string options[2];
     };
 
-    extern slow_control_var_struct DAQ_chan_cmd_list[95];
+    extern slow_control_var_struct DAQ_chan_cmd_list[];
+    /** @brief Number of entries in DAQ_chan_cmd_list (computed in daq_inter_obj.cpp) */
+    extern const size_t DAQ_chan_cmd_list_size;
 #endif
 
 #endif

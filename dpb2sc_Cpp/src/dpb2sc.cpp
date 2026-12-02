@@ -3693,7 +3693,7 @@ int daq_init_sc_vars(){
 
 	DAQ_Inter->sc_vars.Add("DPB_Parameters",ToolFramework::INFO);
 	int n;
-	size_t var_N = sizeof(DAQ_chan_cmd_list) / sizeof(DAQ_chan_cmd_list[0]);
+	size_t var_N = DAQ_chan_cmd_list_size;
 	for (n = 0 ; n < var_N ; n++){
 		DEBUG_PRINTF_2("n iteration: %d\n",n);
 		if(DAQ_chan_cmd_list[n].chan_or_env == ENV_PARAM){
@@ -3773,7 +3773,7 @@ int daq_init_sc_vars(){
  * @return Index in DAQ_chan_cmd_list if found, -EINVAL otherwise
  */
 int daq_find_struct(const char *key, const char *value, char *cmd){
-	size_t var_N = sizeof(DAQ_chan_cmd_list) / sizeof(DAQ_chan_cmd_list[0]);
+	size_t var_N = DAQ_chan_cmd_list_size;
 	for (size_t n = 0 ; n < var_N ; n++){
 		bool found = false;
 		if(DAQ_chan_cmd_list[n].chan_or_env == CHAN_PARAM){

@@ -4,18 +4,18 @@
 	ToolFramework::DAQInterface* DAQ_Inter;
 
 
-   struct slow_control_var_struct DAQ_chan_cmd_list[95] = {
+   struct slow_control_var_struct DAQ_chan_cmd_list[] = {
     //LV SC Vars
          {OPTIONS_TYPE, CHAN_PARAM, 8, "SET_LV_STATUS", 0, 0, 0, 0, {"ON", "OFF"}},
          {OPTIONS_TYPE, ENV_PARAM, 0, "SET_LV_CPU_MAIN", 0, 0, 0, 0, {"ON", "OFF"}},
          {OPTIONS_TYPE, ENV_PARAM, 0, "SET_LV_CPU_BACKUP", 0, 0, 0, 0, {"ON", "OFF"}},
-        {VARIABLE_TYPE, CHAN_PARAM, 8, "SET_LV_VOLT", 0, 20, 1, 15,{}},
-        {VARIABLE_TYPE, CHAN_PARAM, 8, "SET_LV_CURR", 0, 2500, 100,{}},
+         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_LV_RS485", 0, 0, 0, 0, {"MAIN", "BACKUP"}},
 
     // HV SC Vars
         {OPTIONS_TYPE, CHAN_PARAM, 24, "SET_HV_STATUS", 0, 0, 0, 0, {"ON", "OFF"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_HV_CPU_MAIN", 0, 0, 0, 0, {"ON", "OFF"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_HV_CPU_BACKUP", 0, 0, 0, 0, {"ON", "OFF"}},
+        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_HV_RS485", 0, 0, 0, 0, {"MAIN", "BACKUP"}},
         {VARIABLE_TYPE, CHAN_PARAM, 24, "SET_HV_VOLT", 0, 2500, 100, 2500,{}},
         {VARIABLE_TYPE, CHAN_PARAM, 24, "SET_HV_CURR", 0, 500, 50, 500,{}},
         {VARIABLE_TYPE, CHAN_PARAM, 24, "SET_HV_RAMPUP", 0, 100, 10, 100,{}},
@@ -40,18 +40,18 @@
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG0_CALIBSEN", 0, 100, 50, 5,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG0_CALIBPER", 0, 100, 50, 5,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG0_RMONT", 0, 100, 50, 5,{}},
-        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_STATUS", 0, 0, 0, 0, {"ON", "OFF"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_DEMUX", 0, 0, 0, 0, {"OFF", "ON"}},
-        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_CALIB", 0, 0, 0, 0, {"OFF", "ON"}},
+        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_CALIBEN", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_FESTATUS", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_FESTATUS_ALL", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_DAQSTATUS", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_DAQSTATUS_ALL", 0, 0, 0, 0, {"OFF", "ON"}},
-        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_CALTYPE", 0, 0, 0, 0, {"0", "1"}},
-        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG0_ODSEL", 0, 0, 0, 0, {"0", "1"}},
+        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_CALIBTYPE", 0, 0, 0, 0, {"0", "1"}},
+        {OPTIONS_TYPE, CHAN_PARAM, 6, "SET_DIG0_ODSELN", 0, 0, 0, 0, {"0", "1"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_CLOCK", 0, 0, 0, 0, {"DPB", "LOCAL"}},
         {BUTTONS_TYPE, ENV_PARAM, 0, "SET_DIG0_AURORARST", 0, 0, 0, 0, {}},
         {BUTTONS_TYPE, ENV_PARAM, 0, "SET_DIG0_TDCRST", 0, 0, 0, 0,{}},
+        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG0_LINKSEL", 0, 0, 0, 0, {"AUR0", "AUR1"}},
 
     // Digitizer 1 SC Vars
         {VARIABLE_TYPE, CHAN_PARAM, 18, "SET_DIG1_DISCTRES", 2000, 6000, 100, 4018,{}},
@@ -71,22 +71,32 @@
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG1_CALIBSEN", 0, 100, 50, 5,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG1_CALIBPER", 0, 100, 50, 5,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DIG1_RMONT", 0, 100, 50, 5,{}},
-        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG1_STATUS", 0, 0, 0, 0, {"ON", "OFF"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_DEMUX", 0, 0, 0, 0, {"OFF", "ON"}},
-        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG1_CALIB", 0, 0, 0, 0, {"OFF", "ON"}},
+        {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG1_CALIBEN", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG1_FESTATUS", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_FESTATUS_ALL", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, CHAN_PARAM, 18, "SET_DIG1_DAQSTATUS", 0, 0, 0, 0, {"OFF", "ON"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_DAQSTATUS_ALL", 0, 0, 0, 0, {"OFF", "ON"}},
-        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_CALTYPE", 0, 0, 0, 0, {"0", "1"}},
-        {OPTIONS_TYPE, CHAN_PARAM, 16, "SET_DIG1_ODSEL", 0, 0, 0, 0, {"0", "1"}},
+        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_CALIBTYPE", 0, 0, 0, 0, {"0", "1"}},
+        {OPTIONS_TYPE, CHAN_PARAM, 6, "SET_DIG1_ODSELN", 0, 0, 0, 0, {"0", "1"}},
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_CLOCK", 0, 0, 0, 0, {"DPB", "LOCAL"}},
         {BUTTONS_TYPE, ENV_PARAM, 0, "SET_DIG1_AURORARST", 0, 0, 0, 0, {}},
         {BUTTONS_TYPE, ENV_PARAM, 0, "SET_DIG1_TDCRST", 0, 0, 0, 0, {}},
+        {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DIG1_LINKSEL", 0, 0, 0, 0, {"AUR0", "AUR1"}},
 
     //DPB Sc Vars
-        {VARIABLE_TYPE, CHAN_PARAM, 6, "SET_DPB_TEMP", -40, 85, 5, 60,{}},
-        {VARIABLE_TYPE, CHAN_PARAM, 6, "SET_DPB_CURR", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP0", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP1", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP2", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP3", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP4", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_SFP5", -40, 85, 5, 60,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP0", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP1", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP2", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP3", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP4", 100, 300, 20, 160,{}},
+        {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_CURR_SFP5", 100, 300, 20, 160,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_PCB", 0, 70, 10, 50,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_FPGA", 20, 110, 10, 80,{}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_TEMP_FPDCPU", 20, 110, 10, 80,{}},
@@ -110,5 +120,9 @@
         {OPTIONS_TYPE, ENV_PARAM, 0, "SET_DPB_STATUS_DMA", 0, 0, 0, 0, {"OFF", "ON"}},
         {VARIABLE_TYPE, ENV_PARAM, 0, "SET_DPB_DEBUGLVL", 0, 2, 1, 0,{}}
 };
+
+   // Number of entries in DAQ_chan_cmd_list, computed automatically from its initializer
+   extern const size_t DAQ_chan_cmd_list_size;
+   const size_t DAQ_chan_cmd_list_size = sizeof(DAQ_chan_cmd_list) / sizeof(DAQ_chan_cmd_list[0]);
 
 #endif
