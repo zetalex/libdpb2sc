@@ -190,6 +190,15 @@ int read_shm(int *, char *, char *);
 int xlnx_ams_read_temp(int *, int, float *);
 int xlnx_ams_read_volt(int *, int, float *);
 int xlnx_ams_set_limits(int, const char *, const char *, float);
+
+/** @brief Number of cores of the APU (XCZU4CG: 2x Cortex-A53) */
+#define APU_NUM_CORES 2
+struct apu_usage_state {
+	uint64_t busy[APU_NUM_CORES];	///< Busy ticks of each core in the previous sample
+	uint64_t total[APU_NUM_CORES];	///< Total ticks of each core in the previous sample
+	int valid;						///< 0 until the first sample has been taken
+};
+int apu_cpu_usage(struct apu_usage_state *, float *);
 int mcp9844_read_temperature(struct DPB_I2cSensors *,float *);
 int mcp9844_set_limits(struct DPB_I2cSensors *,int, float);
 int mcp9844_set_config(struct DPB_I2cSensors *,uint8_t *,uint8_t *);

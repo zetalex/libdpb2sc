@@ -670,6 +670,80 @@ int xlnx_ams_set_limits(int chan, const char *ev_type, const char *ch_type, floa
 			}
 	return 0;
 	}
+/**
+ * Computes the usage of each APU core (Cortex-A53) from /proc/stat
+ *
+ * The usage is the percentage of time each core was busy since the previous call with the
+ * same state, so calling it periodically gives the average usage over each period.
+ * The first call only stores the sample and returns -EAGAIN.
+ *
+ * @param st State with the previous sample. Must be zero-initialized before the first call and kept by the caller
+ * @param usage Array of APU_NUM_CORES elements where the usage of each core (0-100 %) is stored
+ *
+ * @return 0 if OK, -EAGAIN if there was no previous sample, -EINVAL on error
+ */
+int apu_cpu_usage(struct apu_usage_state *st, float *usage){
+	uint64_t busy[APU_NUM_CORES];
+	uint64_t total[APU_NUM_CORES];
+	int found[APU_NUM_CORES] = {0};
+	char line[256];
+
+	if(st == NULL || usage == NULL){
+		return -EINVAL;
+	}
+	FILE *stat_file = fopen("/proc/stat", "r");
+	if(stat_file == NULL){
+		DEBUG_PRINTF_2("Error: Failed to open /proc/stat\r\n");
+		return -EINVAL;
+	}
+	// Per core lines: cpuN user nice system idle iowait irq softirq steal guest guest_nice
+	while(fgets(line, sizeof(line), stat_file) != NULL){
+		int core;
+		unsigned long long user, nice, system, idle, iowait, irq, softirq, steal;
+		if(strncmp(line, "cpu", 3) != 0){
+			break;	// The cpu lines are always at the beginning of the file
+		}
+		if(line[3] < '0' || line[3] > '9'){
+			continue;	// Aggregated "cpu" line of all cores
+		}
+		if(sscanf(line, "cpu%d %llu %llu %llu %llu %llu %llu %llu %llu",
+				&core, &user, &nice, &system, &idle, &iowait, &irq, &softirq, &steal) != 9){
+			continue;
+		}
+		if(core < 0 || core >= APU_NUM_CORES){
+			continue;
+		}
+		busy[core] = user + nice + system + irq + softirq + steal;
+		total[core] = busy[core] + idle + iowait;
+		found[core] = 1;
+	}
+	fclose(stat_file);
+
+	for(int i = 0; i < APU_NUM_CORES; i++){
+		if(!found[i]){
+			DEBUG_PRINTF_2("Error: cpu%d not found in /proc/stat\r\n", i);
+			return -EINVAL;
+		}
+	}
+
+	int rc = 0;
+	if(!st->valid){
+		rc = -EAGAIN;
+	}
+	else{
+		for(int i = 0; i < APU_NUM_CORES; i++){
+			uint64_t d_total = total[i] - st->total[i];
+			uint64_t d_busy = busy[i] - st->busy[i];
+			usage[i] = (d_total > 0) ? (100.0f * (float) d_busy / (float) d_total) : 0.0f;
+		}
+	}
+	for(int i = 0; i < APU_NUM_CORES; i++){
+		st->busy[i] = busy[i];
+		st->total[i] = total[i];
+	}
+	st->valid = 1;
+	return rc;
+}
 /** @} */
 /************************** I2C Devices Functions ******************************/
 /** @defgroup i2c I2C Functions
