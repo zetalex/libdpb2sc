@@ -3091,35 +3091,42 @@ void unexport_GPIO(){
  */
 int eth_link_status (const char *eth_interface, int *status)
 {
+	char line[128];
+	char cmd[64];
+	int rc = -EINVAL;
+
+	snprintf(cmd, sizeof(cmd), "ethtool %s | grep 'Link detected'", eth_interface);
+
 	sem_wait(&file_sync);
-	char eth_link[64];
-	FILE *link_file;
-	char str[64];
-
-	char cmd[64] = "ethtool ";
-
-	strcat(cmd,eth_interface);
-	strcat(cmd," | grep 'Link detected'");
-
-	link_file = popen(cmd, "r");
-	fread(eth_link, sizeof(eth_link), 1, link_file);
-	pclose(link_file);
-
-	strtok(eth_link," ");
-	strtok(NULL," ");
-	strcpy(str,strtok(NULL,"\n"));
-	strcat(str,"");
-	if((strcmp(str,"yes")) == 0)
-		status[0] = 1;
-	else if((strcmp(str,"no")) == 0)
-		status[0] = 0;
-	else{
+	FILE *link_file = popen(cmd, "r");
+	if(link_file == NULL){
+		DEBUG_PRINTF_2("Error: Failed to run ethtool for %s\r\n",eth_interface);
 		sem_post(&file_sync);
 		return -EINVAL;
 	}
+	// Expected output: "\tLink detected: yes" or "\tLink detected: no"
+	if(fgets(line, sizeof(line), link_file) != NULL){
+		char *value = strstr(line, "Link detected:");
+		if(value != NULL){
+			value += strlen("Link detected:");
+			while(*value == ' ' || *value == '\t')
+				value++;
+			if(strncmp(value, "yes", 3) == 0){
+				status[0] = 1;
+				rc = 0;
+			}
+			else if(strncmp(value, "no", 2) == 0){
+				status[0] = 0;
+				rc = 0;
+			}
+		}
+	}
+	pclose(link_file);
 	sem_post(&file_sync);
-	return 0;
-
+	if(rc){
+		DEBUG_PRINTF_2("Error: Could not read link status of %s\r\n",eth_interface);
+	}
+	return rc;
 }
 
 /**
@@ -3130,36 +3137,128 @@ int eth_link_status (const char *eth_interface, int *status)
  *
  * @return  0 if parameters are OK, if not negative integer
  */
-int eth_link_status_config (char *eth_interface, int val)
+int eth_link_status_config (const char *eth_interface, int val)
 {
-	char eth_link[32];
+	const char *eth_link;
 	char cmd[64];
 	int index;
-	if(strcmp(eth_interface,"ETH0") == 0){
-		strcpy(eth_link,"eth0");
-		index = 0;
-	}
-	else{
-		strcpy(eth_link,"eth1");
-		index = 1;
-	}
-	strcpy(cmd,"ifconfig ");
-	strcat(cmd,eth_link);
-	if(val == 1){
-		strcat(cmd," up");
-		eths_shutdown[index] = 0;
-	}
-	else if (val == 0){
-		strcat(cmd," down");
-		eths_shutdown[index] = 1;
-	}
-	else{
+	if(eth_interface == NULL){
 		return -EINVAL;
 	}
-	system(cmd);
-
+	if(strcmp(eth_interface,"ETH0") == 0){
+		eth_link = "eth0";
+		index = 0;
+	}
+	else if(strcmp(eth_interface,"ETH1") == 0){
+		eth_link = "eth1";
+		index = 1;
+	}
+	else{
+		LOG_PRINTF("Error: Invalid Ethernet interface %s. Use ETH0 or ETH1\r\n",eth_interface);
+		return -EINVAL;
+	}
+	if(val != 0 && val != 1){
+		return -EINVAL;
+	}
+	snprintf(cmd, sizeof(cmd), "ifconfig %s %s", eth_link, (val == 1) ? "up" : "down");
+	int rc = system(cmd);
+	if(rc == -1 || !WIFEXITED(rc) || WEXITSTATUS(rc) != 0){
+		LOG_PRINTF("Error: Command '%s' failed\r\n",cmd);
+		return -EINVAL;
+	}
+	// Only update the shutdown flag once the interface has really changed
+	eths_shutdown[index] = (val == 1) ? 0 : 1;
 	return 0;
+}
 
+/** @brief sysfs file that holds the active slave of the DAQ bonding interface */
+#define BOND_ACTIVE_SLAVE_FILE "/sys/devices/virtual/net/daq-bond/bonding/active_slave"
+
+/**
+ * Selects the active slave in the DAQ bonding interface
+ *
+ * The slave is only switched if its Ethernet link is detected.
+ *
+ * @param link Link to use as active slave: "MAIN" (eth0) or "BACKUP" (eth1)
+ *
+ * @return  0 if parameters are OK, if not negative integer
+ */
+int eth_slave_select_config (const char *link)
+{
+	const char *eth_link;
+	if(link == NULL){
+		return -EINVAL;
+	}
+	if(strcmp(link,"MAIN") == 0){
+		eth_link = "eth0";
+	}
+	else if(strcmp(link,"BACKUP") == 0){
+		eth_link = "eth1";
+	}
+	else{
+		LOG_PRINTF("Error: Invalid bonding slave %s. Use MAIN or BACKUP\r\n",link);
+		return -EINVAL;
+	}
+	// Check if the link is detected before selecting it as active slave
+	int eth_status = 0;
+	int rc = eth_link_status(eth_link,&eth_status);
+	if (rc) {
+		DEBUG_PRINTF_2("Error reading %s link status\r\n",eth_link);
+		return rc;
+	}
+	if(eth_status == 0){
+		LOG_PRINTF("Error: Not switching to %s because link is down\r\n",eth_link);
+		return -EINVAL;
+	}
+	// Switch active slave in bonding interface
+	FILE *active_slave_file = fopen(BOND_ACTIVE_SLAVE_FILE, "w");
+	if (active_slave_file == NULL) {
+		DEBUG_PRINTF_2("Error: Failed to open active_slave file\r\n");
+		return -EINVAL;
+	}
+	// sysfs reports a rejected value when the buffer is flushed, so check both calls
+	int wr = fprintf(active_slave_file, "%s", eth_link);
+	if (fclose(active_slave_file) != 0 || wr < 0) {
+		LOG_PRINTF("Error: Bonding rejected %s as active slave\r\n",eth_link);
+		return -EINVAL;
+	}
+	LOG_PRINTF("Bonding active slave switched to %s (%s)\r\n",link,eth_link);
+	return 0;
+}
+
+/**
+ * Checks the current active slave in the DAQ bonding interface
+ *
+ * @param active_slave Stores "MAIN" (eth0) or "BACKUP" (eth1). Must hold at least 8 characters
+ *
+ * @return 0 if successful, -EINVAL if an error occurred or there is no known active slave
+ */
+int eth_slave_status(char *active_slave)
+{
+	char eth_link[32];
+	FILE *active_slave_file = fopen(BOND_ACTIVE_SLAVE_FILE, "r");
+	if (active_slave_file == NULL) {
+		DEBUG_PRINTF_2("Error: Failed to open active_slave file\r\n");
+		return -EINVAL;
+	}
+	// The file is empty when there is no active slave
+	int n = fscanf(active_slave_file, "%31s", eth_link);
+	fclose(active_slave_file);
+	if (n != 1) {
+		DEBUG_PRINTF_2("Error: No active slave in the bonding interface\r\n");
+		return -EINVAL;
+	}
+	if (strcmp(eth_link,"eth0") == 0) {
+		strcpy(active_slave,"MAIN");
+	}
+	else if (strcmp(eth_link,"eth1") == 0) {
+		strcpy(active_slave,"BACKUP");
+	}
+	else {
+		DEBUG_PRINTF_2("Error: Unknown active slave %s\r\n",eth_link);
+		return -EINVAL;
+	}
+	return 0;
 }
 
 /**
@@ -4517,6 +4616,27 @@ int dpb_command_handling(struct DPB_I2cSensors *data, char **cmd, int msg_id,cha
 				else{
 					bool_set=((strcmp(cmd[4],"ON") == 0)?(1):(0));
 					rc = eth_link_status_config(cmd[3], bool_set);
+					if(rc){
+						rc = command_status_response_json (msg_id,-ERRSET,cmd_reply);
+						goto end;
+					}
+					rc = command_status_response_json (msg_id,99,cmd_reply);
+					goto end;
+				}
+			}
+			if(strcmp(cmd[2],"ETHSLAVE") == 0){
+				if(strcmp(cmd[0],"READ") == 0){
+					char active_slave[32];
+					rc = eth_slave_status(active_slave);
+					if(rc){
+						rc = command_status_response_json (msg_id,-ERRREAD,cmd_reply);
+						goto end;
+					}
+					rc = command_response_string_json(msg_id,active_slave,cmd_reply);
+					goto end;
+				}
+				else{
+					rc = eth_slave_select_config(cmd[3]);
 					if(rc){
 						rc = command_status_response_json (msg_id,-ERRSET,cmd_reply);
 						goto end;

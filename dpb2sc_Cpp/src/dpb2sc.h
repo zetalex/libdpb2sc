@@ -5,6 +5,7 @@ extern "C" {
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 #include <string.h>
 #include "timer.h"
 #include <semaphore.h>
@@ -233,7 +234,9 @@ int read_GPIO(int, int *);
 int poll_GPIO(int, int, int *);
 void unexport_GPIO();
 int eth_link_status (const char *,int *);
-int eth_link_status_config (char *, int );
+int eth_link_status_config (const char *, int );
+int eth_slave_select_config (const char *);
+int eth_slave_status (char *);
 int eth_down_alarm(const char *,int *);
 int aurora_down_alarm(int ,int *);
 int pll_not_locked_alarm();
@@ -805,6 +808,7 @@ struct config_element config_variables[] = {
     {"DPB", "status", CHAN_PARAM, "SET_DPB_STATUS", 6},
     {"DPB", "ethmain", ENV_PARAM, "SET_DPB_STATUS_ETH0", 0},
     {"DPB", "ethbackup", ENV_PARAM, "SET_DPB_STATUS_ETH1", 0},
+    {"DPB", "ethslave", ENV_PARAM, "SET_DPB_ETHSLAVE", 0},
     {"DPB", "pcbtemplim", ENV_PARAM, "SET_DPB_TEMP_PCB", 0},
     {"DPB", "fpgatemplim", ENV_PARAM, "SET_DPB_TEMP_FPGA", 0},
     {"DPB", "lpdcputemplim", ENV_PARAM, "SET_DPB_TEMP_LPDCPU", 0},
